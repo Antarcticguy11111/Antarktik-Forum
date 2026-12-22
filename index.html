@@ -26,12 +26,13 @@ body{max-width:960px;padding:clamp(4px,2vw,16px);font-size:clamp(13px,1.1vw + 10
 img,select,input[type=file]{max-width:100%}
 @media(max-width:600px){input,textarea,select{font-size:16px}button{font-size:13px;padding:8px 12px}}
 #tForum,#tNew,#tRules,#mPending,#mHidden,#mAll{font-size:14px;font-weight:bold;padding:10px 14px;min-height:42px}
+*{-webkit-tap-highlight-color:transparent}button,select,h1,h2{-webkit-user-select:none;user-select:none}button:focus:not(:focus-visible){outline:none}
 </style></head><body>
 <header><h1>Antarktik Forum</h1></header>
 <p><select id="lang" aria-label="Language"></select></p>
 <p><button type="button" id="tForum"></button><button type="button" id="tNew"></button><button type="button" id="tRules"></button></p>
 <p><button type="button" id="mPending" hidden></button><button type="button" id="mHidden" hidden></button><button type="button" id="mAll" hidden></button></p>
-<section id="rules" hidden><article><h2></h2><ol></ol></article></section>
+<section id="rules" hidden><article><h2></h2><ol></ol></article><article><h2></h2><ul></ul></article></section>
 <div id="board"><p id="msg" role="status"></p><form id="find"><input id="q" type="search"></form>
 <nav id="nav"></nav><main id="list">Загрузка…</main>
 <form id="form" hidden><input id="title" maxlength="120" placeholder="Заголовок темы">
@@ -63,21 +64,21 @@ let code = "en";
 try { code = localStorage.getItem("lang") || code; } catch {}
 if (!LANGS[code]) code = "en";
 const t = i => LANGS[code][i];
-const RULES = Object.fromEntries(`ru|Темы|Правила|Без систематических оскорблений. Угрозы запрещены всегда.|Без спама и незаконного контента.|Не публикуйте личные данные.|ЧАСТИЧНАЯ АНОНИМНОСТЬ
-en|Topics|Rules|No repeated, systematic insults. Threats are always banned.|No spam or illegal content.|Do not post personal data.|PARTIAL ANONYMITY
-uk|Теми|Правила|Без систематичних образ. Погрози заборонені завжди.|Без спаму та незаконного вмісту.|Не публікуйте особисті дані.|ЧАСТКОВА АНОНІМНІСТЬ
-de|Themen|Regeln|Keine systematischen Beleidigungen. Drohungen sind immer verboten.|Kein Spam, nichts Illegales.|Keine persönlichen Daten posten.|TEILWEISE ANONYM
-fr|Sujets|Règles|Pas d’insultes systématiques. Les menaces sont toujours interdites.|Pas de spam ni de contenu illégal.|Ne publiez pas de données personnelles.|ANONYMAT PARTIEL
-es|Temas|Normas|Sin insultos sistemáticos. Las amenazas siempre están prohibidas.|Sin spam ni contenido ilegal.|No publiques datos personales.|ANONIMATO PARCIAL
-pt|Tópicos|Regras|Sem insultos sistemáticos. Ameaças são sempre proibidas.|Sem spam ou conteúdo ilegal.|Não publique dados pessoais.|ANONIMATO PARCIAL
-it|Discussioni|Regole|Niente insulti sistematici. Le minacce sono sempre vietate.|Niente spam o contenuti illegali.|Non pubblicare dati personali.|ANONIMATO PARZIALE
-nl|Onderwerpen|Regels|Geen stelselmatige beledigingen. Dreigementen zijn altijd verboden.|Geen spam of illegale inhoud.|Plaats geen persoonsgegevens.|GEDEELTELIJK ANONIEM
-pl|Tematy|Zasady|Bez uporczywego obrażania. Groźby są zawsze zabronione.|Bez spamu i nielegalnych treści.|Nie publikuj danych osobowych.|CZĘŚCIOWA ANONIMOWOŚĆ
-tr|Konular|Kurallar|Sistematik hakaret yok. Tehdit her zaman yasaktır.|Spam ve yasa dışı içerik yok.|Kişisel veri paylaşmayın.|KISMİ ANONİMLİK
-zh|主题|规则|禁止持续性辱骂。任何威胁一律禁止。|禁止垃圾信息和违法内容。|请勿发布个人信息。|部分匿名
-ja|スレッド|ルール|繰り返しの中傷は禁止です。脅迫は常に禁止です。|スパムや違法な内容は禁止です。|個人情報を投稿しないでください。|部分的な匿名性
-ko|주제|규칙|반복적인 욕설 금지. 협박은 항상 금지됩니다.|스팸과 불법 콘텐츠 금지.|개인정보를 올리지 마세요.|부분 익명
-ar|المواضيع|القواعد|لا للإهانات المتكررة. التهديد ممنوع دائمًا.|لا للرسائل المزعجة أو المحتوى غير القانوني.|لا تنشر بيانات شخصية.|إخفاء هوية جزئي`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
+const RULES = Object.fromEntries(`ru|Темы|О форуме|Правила|Как устроен форум|Без угроз и систематических оскорблений.|Без незаконного, порнографического и шокирующего контента.|Без чужих личных данных и выдачи себя за других.|Без спама и флуда.|Пишите по теме ветки.|Частичная анонимность: участники не видят, кто вы, но хостинг может видеть IP-адрес.|Фото появляются после проверки модератором.|После 8 жалоб пост скрывается до решения модератора.|В ветке до 50 ответов.|Между сообщениями 30 секунд.
+en|Topics|About|Rules|How the forum works|No threats or systematic insults.|No illegal, pornographic or shocking content.|No personal data of others, no impersonation.|No spam or flooding.|Stay on the thread topic.|Partial anonymity: members can't see who you are, but the hosting may see your IP.|Photos appear after moderator review.|After 8 reports a post is hidden until a moderator decides.|Up to 50 replies per thread.|30 seconds between messages.
+uk|Теми|Про форум|Правила|Як працює форум|Без погроз і систематичних образ.|Без незаконного, порнографічного й шокуючого вмісту.|Без чужих особистих даних і видавання себе за інших.|Без спаму та флуду.|Пишіть по темі гілки.|Часткова анонімність: учасники не бачать, хто ви, але хостинг може бачити IP.|Фото з’являються після перевірки модератором.|Після 8 скарг пост приховується до рішення модератора.|У гілці до 50 відповідей.|Між повідомленнями 30 секунд.
+de|Themen|Über|Regeln|So funktioniert das Forum|Keine Drohungen oder systematischen Beleidigungen.|Nichts Illegales, Pornografisches oder Schockierendes.|Keine fremden Daten, keine falsche Identität.|Kein Spam oder Fluten.|Bleib beim Thema.|Teilweise anonym: Mitglieder sehen dich nicht, der Hoster evtl. deine IP.|Fotos erscheinen nach Prüfung.|Nach 8 Meldungen ist ein Beitrag bis zur Prüfung verborgen.|Bis zu 50 Antworten pro Thema.|30 Sekunden zwischen Beiträgen.
+fr|Sujets|À propos|Règles|Fonctionnement|Pas de menaces ni d’insultes systématiques.|Pas de contenu illégal, pornographique ou choquant.|Pas de données d’autrui ni d’usurpation.|Pas de spam ni de flood.|Restez dans le sujet.|Anonymat partiel : les membres ne vous voient pas, l’hébergeur peut voir votre IP.|Les photos sont publiées après validation.|Après 8 signalements, le message est masqué jusqu’à décision.|50 réponses maximum par sujet.|30 secondes entre les messages.
+es|Temas|Acerca de|Normas|Cómo funciona|Sin amenazas ni insultos sistemáticos.|Sin contenido ilegal, pornográfico o impactante.|Sin datos ajenos ni suplantación.|Sin spam ni flood.|No te salgas del tema.|Anonimato parcial: los miembros no te ven, el alojamiento puede ver tu IP.|Las fotos aparecen tras revisión.|Con 8 denuncias el mensaje se oculta hasta que decida un moderador.|Hasta 50 respuestas por tema.|30 segundos entre mensajes.
+pt|Tópicos|Sobre|Regras|Como funciona|Sem ameaças nem insultos sistemáticos.|Sem conteúdo ilegal, pornográfico ou chocante.|Sem dados alheios nem falsa identidade.|Sem spam ou flood.|Mantenha-se no tema.|Anonimato parcial: os membros não o veem, a hospedagem pode ver o seu IP.|Fotos aparecem após revisão.|Com 8 denúncias o post fica oculto até decisão.|Até 50 respostas por tópico.|30 segundos entre mensagens.
+it|Discussioni|Info|Regole|Come funziona|Niente minacce o insulti sistematici.|Niente contenuti illegali, porno o scioccanti.|Niente dati altrui o false identità.|Niente spam o flood.|Resta in tema.|Anonimato parziale: i membri non ti vedono, l’hosting può vedere il tuo IP.|Le foto appaiono dopo il controllo.|Dopo 8 segnalazioni il post è nascosto fino alla decisione.|Fino a 50 risposte per discussione.|30 secondi tra i messaggi.
+nl|Onderwerpen|Over|Regels|Zo werkt het|Geen dreigementen of stelselmatige beledigingen.|Niets illegaals, pornografisch of schokkends.|Geen gegevens van anderen of valse identiteit.|Geen spam of flood.|Blijf bij het onderwerp.|Gedeeltelijk anoniem: leden zien je niet, de host kan je IP zien.|Foto’s verschijnen na controle.|Na 8 meldingen is een bericht verborgen tot een besluit.|Maximaal 50 reacties per onderwerp.|30 seconden tussen berichten.
+pl|Tematy|O forum|Zasady|Jak działa forum|Bez gróźb i uporczywych obelg.|Bez treści nielegalnych, porno i szokujących.|Bez cudzych danych i podszywania się.|Bez spamu i floodu.|Pisz na temat.|Częściowa anonimowość: inni cię nie widzą, hosting może widzieć IP.|Zdjęcia pojawiają się po sprawdzeniu.|Po 8 zgłoszeniach wpis jest ukryty do decyzji.|Do 50 odpowiedzi w temacie.|30 sekund między wpisami.
+tr|Konular|Hakkında|Kurallar|Forum nasıl işler|Tehdit ve sistematik hakaret yok.|Yasa dışı, pornografik veya rahatsız edici içerik yok.|Başkasının verisi ve taklit yok.|Spam ve flood yok.|Konu dışına çıkmayın.|Kısmi anonimlik: üyeler sizi görmez, barındırma IP’nizi görebilir.|Fotoğraflar incelemeden sonra görünür.|8 şikayetten sonra gönderi karar verilene dek gizlenir.|Konu başına en fazla 50 yanıt.|Mesajlar arası 30 saniye.
+zh|主题|关于|规则|论坛机制|禁止威胁和持续辱骂。|禁止违法、色情和惊悚内容。|禁止泄露他人信息或冒充他人。|禁止垃圾信息和刷屏。|请围绕主题发言。|部分匿名：其他用户不知道您是谁，但托管方可能看到IP。|图片经版主审核后显示。|被举报8次的帖子将隐藏，等待版主处理。|每个主题最多50条回复。|发帖间隔30秒。
+ja|スレッド|案内|ルール|仕組み|脅迫と繰り返しの中傷は禁止。|違法・ポルノ・過激な内容は禁止。|他人の個人情報となりすましは禁止。|スパムと連投は禁止。|話題に沿ってください。|部分的な匿名性：利用者には分かりませんが、ホスティング側はIPを確認できる場合があります。|写真は管理者の確認後に表示されます。|通報8件で管理者の判断まで非表示になります。|返信は1スレッド50件まで。|投稿間隔は30秒です。
+ko|주제|안내|규칙|이용 방식|협박과 반복적인 욕설 금지.|불법·음란·충격적인 콘텐츠 금지.|타인의 정보 게시와 사칭 금지.|스팸과 도배 금지.|주제에 맞게 작성하세요.|부분 익명: 이용자는 알 수 없지만 호스팅 업체는 IP를 볼 수 있습니다.|사진은 관리자 확인 후 표시됩니다.|신고 8건이면 관리자 결정까지 숨겨집니다.|글타래당 답글 50개까지.|게시 간격은 30초입니다.
+ar|المواضيع|حول|القواعد|كيف يعمل المنتدى|لا للتهديد أو الإهانات المتكررة.|لا لمحتوى غير قانوني أو إباحي أو صادم.|لا لبيانات الآخرين أو انتحال الشخصية.|لا للرسائل المزعجة أو الإغراق.|التزم بالموضوع.|إخفاء هوية جزئي: لا يعرفك الأعضاء، وقد ترى الاستضافة عنوان IP.|تظهر الصور بعد مراجعة المشرف.|بعد 8 بلاغات يُخفى المنشور حتى قرار المشرف.|حتى 50 ردًا لكل موضوع.|30 ثانية بين الرسائل.`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
 const EXTRA = Object.fromEntries(`ru:Поиск|Удалить|Фото|Ветка заполнена
 en:Search|Delete|Photo|Thread is full
 uk:Пошук|Видалити|Фото|Гілка заповнена
@@ -107,7 +108,7 @@ const MOD = Object.fromEntries("ru:Модерация,Изменить,Сохр�
 const m = i => MOD[code][i];
 let view = "pending";
 function tab(rules) {
-  writing = false; if (db) load();
+  writing = false; $("form").hidden = true; $("list").hidden = $("find").hidden = false; if (db) load();
   $("rules").hidden = !rules; $("board").hidden = rules;
   $("tRules").className = rules ? "main" : ""; $("tForum").className = rules ? "" : "main";
 }
@@ -117,10 +118,12 @@ function setLang() {
   $("title").placeholder = t(2); $("body").placeholder = t(3);
   $("send").textContent = $("tNew").textContent = t(thread ? 5 : 4); [["mPending", t(20)], ["mHidden", t(21)], ["mAll", m(3)]].forEach(([id, name]) => { $(id).textContent = name.charAt(0).toUpperCase() + name.slice(1); $(id).hidden = !mod; });
   $("login").textContent = mod ? OUT[code] : t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
-  const [forum, name, ...items] = RULES[code];
+  const [forum, name, h1, h2, ...items] = RULES[code];
   $("tForum").textContent = forum; $("tRules").textContent = name;
-  $("rules").querySelector("h2").textContent = name;
-  $("rules").querySelector("ol").replaceChildren(...items.map(x => el("li", x)));
+  const heads = $("rules").querySelectorAll("h2");
+  heads[0].textContent = h1; heads[1].textContent = h2;
+  $("rules").querySelector("ol").replaceChildren(...items.slice(0, 5).map(v => el("li", v)));
+  $("rules").querySelector("ul").replaceChildren(...items.slice(5).map(v => el("li", v)));
 }
 let db, mod = false, thread = null, queue = false;
 const say = m => $("msg").textContent = m;
@@ -130,18 +133,22 @@ const btn = (text, fn) => { const b = el("button", text); b.type = "button"; b.o
 const done = (error, ok) => { if (error) fail(error); else say(ok); if (!error) load(); };
 const setStatus = async (id, status) => done((await db.from("posts").update({status}).eq("id", id)).error, t(18));
 
+let seq = 0;
 async function load() {
+  const n = ++seq;
   let q = db.from("posts").select("id,thread_id,title,body,status,created_at,image,by_mod").limit(200);
   if (queue) q = (view === "all" ? q : q.eq("status", view)).order("id", {ascending: false});
   else if (found) q = q.or(`title.ilike.*${found}*,body.ilike.*${found}*`).order("id", {ascending: false});
   else if (thread) q = q.or(`id.eq.${thread},thread_id.eq.${thread}`).order("id");
   else q = q.is("thread_id", null).order("id", {ascending: false});
   const {data, error} = await q;
+  if (n !== seq) return;
   if (error) return fail(error);
   const ids = data.filter(p => !p.thread_id).map(p => p.id);
   const counts = Object.fromEntries(((await db.rpc("reply_counts", {ids: thread ? [thread] : ids})).data || []).map(r => [r.id, r.n]));
+  if (n !== seq) return;
   const full = thread && counts[thread] >= 50;
-  $("nav").replaceChildren();
+    $("nav").replaceChildren();
   if (thread || queue || found) $("nav").append(btn(t(6), () => { writing = false; thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
   [["mPending", "pending"], ["mHidden", "hidden"], ["mAll", "all"]].forEach(([id, v]) => { $(id).className = queue && view === v && $("rules").hidden ? "main" : ""; });
   $("tForum").className = queue || writing || !$("rules").hidden ? "" : "main";
@@ -151,9 +158,10 @@ async function load() {
   $("send").textContent = t(thread ? 5 : 4);
   $("list").replaceChildren(...data.map(p => {
     const a = el("article");
+        if (!p.thread_id) a.append(el("b", ` [${counts[p.id] || 0}/50]`));
+    a.append(el("small", p.by_mod ? "Moderator" : "Anonymous"));
     if (p.title) a.append(el("h2", p.title));
-    if (!p.thread_id) a.append(el("b", ` [${counts[p.id] || 0}/50]`));
-    a.append(el("small", p.by_mod ? "Moderator" : "Anonymous"), el("p", p.body));
+    a.append(el("p", p.body));
     if (p.image) db.storage.from("photos").createSignedUrl(p.image, 3600).then(({data}) => {
       if (!data) return;
       const i = el("img"); i.src = data.signedUrl; i.alt = x(2); i.style.cssText = "max-width:min(220px,80%);max-height:220px;display:block;margin:8px";
@@ -173,9 +181,8 @@ async function load() {
       if (!error && p.id === thread) thread = null;
       done(error, t(18));
     }));
-    if (mod) a.append(btn(t(10), () => setStatus(p.id, "visible")),
-      btn(t(11), () => setStatus(p.id, "hidden")),
-      btn(t(12), async () => done((await db.rpc("ban_author", {p: p.id})).error, t(18))));
+    if (mod && p.status !== "visible") a.append(btn(t(10), () => setStatus(p.id, "visible")));
+    if (mod && p.status !== "hidden") a.append(btn(t(11), () => setStatus(p.id, "hidden")));
     return a;
   }));
   if (!data.length) $("list").textContent = t(queue ? 15 : 14);
