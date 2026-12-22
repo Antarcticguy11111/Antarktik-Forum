@@ -218,7 +218,7 @@ try { const d = JSON.parse(localStorage.getItem("draft")); if (d) { $("title").v
 $("form").oninput = () => { try { localStorage.setItem("draft", JSON.stringify([$("title").value, $("body").value])); } catch {} };
 $("find").onsubmit = e => { e.preventDefault(); found = $("q").value.replace(/[,()%*"\\]/g, " ").trim(); if (db) load(); };
 $("tNew").onclick = () => { tab(false); writing = true; queue = false; found = ""; $("form").hidden = false; $("list").hidden = $("find").hidden = true; $("title").hidden = !!thread; load(); };
-$("tForum").onclick = () => tab(false);
+$("tForum").onclick = () => { thread = null; queue = false; found = ""; $("q").value = ""; setLang(); tab(false); };
 $("tRules").onclick = () => tab(true);
 tab(false);
 $("list").textContent = t(19);
@@ -235,4 +235,3 @@ $("list").textContent = t(19);
   } catch (e) { $("list").textContent = ""; fail(e); }
 })();
 </script></body></html>
-></body></html>
