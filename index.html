@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antarktik Forum</title>
+<style>
+body{margin:0 auto;max-width:760px;padding:6px;background:#d6dde6;color:#000;font:13px/1.45 Verdana,Tahoma,Geneva,sans-serif}
+header{background:linear-gradient(#5b86b8,#163a66);color:#fff;border:2px outset #7fa3cc;padding:10px 12px}
+h1{margin:0;font:bold italic 34px "Times New Roman",Times,serif;text-shadow:2px 2px 0 #000}
+header p{margin:2px 0}
+#nav{margin:8px 0}
+article{background:#efefef;border:1px solid #5c7391;margin:0 0 8px;overflow-wrap:anywhere}
+article h2{margin:0;padding:5px 8px;background:linear-gradient(#7396c0,#3b6295);color:#fff;font-size:13px}
+article p{white-space:pre-wrap;margin:8px}
+article small{display:block;padding:3px 8px;background:#dde4ee;border-top:1px solid #a9b8cc;font-size:11px;margin-bottom:6px}
+article br{display:none}article button{margin-left:8px}
+#form{background:#efefef;border:1px solid #5c7391;padding:8px;margin-top:12px}
+input,textarea{box-sizing:border-box;width:100%;margin-bottom:6px;padding:4px;background:#fff;color:#000;border:2px inset #ccc;font:inherit}
+button{font:11px Verdana,Tahoma,sans-serif;background:#d4d0c8;color:#000;border:2px outset #fff;padding:3px 10px;margin:0 4px 6px 0;cursor:pointer}
+button:active{border-style:inset}button.main{font-weight:bold}
+#msg{color:#a00000;font-weight:bold}
+[hidden]{display:none!important}
+header{min-height:96px;display:flex;flex-direction:column;justify-content:center}header div{font:bold 16px "Times New Roman",Times,serif}
+header{align-items:center;text-align:center;padding:12px}
+h1{font-size:clamp(24px,8vw,48px)}
+body{max-width:960px;padding:clamp(4px,2vw,16px);font-size:clamp(13px,1.1vw + 10px,15px)}
+img,select,input[type=file]{max-width:100%}
+@media(max-width:600px){input,textarea,select{font-size:16px}button{font-size:13px;padding:8px 12px}}
+</style></head><body>
+<header><h1>Antarktik Forum</h1></header>
+<p><select id="lang" aria-label="Language"></select></p>
+<p><button type="button" id="tForum"></button><button type="button" id="tRules"></button></p>
+<section id="rules" hidden><article><h2></h2><ol></ol></article></section>
+<div id="board"><p id="msg" role="status"></p><form id="find"><input id="q" type="search"></form>
+<nav id="nav"></nav><main id="list">Загрузка…</main>
+<form id="form"><input id="title" maxlength="120" placeholder="Заголовок темы">
+<textarea id="body" rows="4" maxlength="4000" required placeholder="Сообщение"></textarea>
+<label><span id="flabel"></span> <input id="file" type="file" accept="image/*"></label>
+<button class="main" id="send">Создать тему</button></form>
+</div>
+<p><button id="login">Вход для модераторов</button></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ВСТАВЬТЕ СВОИ ДАННЫЕ (Project Settings → API). Только anon key, НЕ service_role!
+const URL_ = "https://ВАШ-ПРОЕКТ.supabase.co", KEY = "ВАШ_ANON_KEY";
+const $ = id => document.getElementById(id);
+const LANGS = Object.fromEntries(`ru|Русский|Частичная анонимность: участники не видят автора, но хостинг может видеть IP-адрес.|Заголовок темы|Сообщение|Создать тему|Ответить|Все темы|Очередь проверки|Открыть|Пожаловаться|Одобрить|Скрыть|Забанить|Вход для модераторов|Тем пока нет|Очередь пуста|Отправлено. Часть сообщений проверяется.|Жалоба отправлена|Готово|Загрузка…|на проверке|скрыто|Подождите 30 секунд|Вы заблокированы|Ошибка|Пароль
+en|English|Partial anonymity: members can't see the author, but the hosting may see your IP address.|Topic title|Message|New topic|Reply|All topics|Review queue|Open|Report|Approve|Hide|Ban|Moderator login|No topics yet|Queue is empty|Sent. Some posts are reviewed first.|Report sent|Done|Loading…|pending|hidden|Wait 30 seconds|You are banned|Error|Password
+uk|Українська|Часткова анонімність: учасники не бачать автора, але хостинг може бачити IP-адресу.|Заголовок теми|Повідомлення|Створити тему|Відповісти|Усі теми|Черга перевірки|Відкрити|Поскаржитися|Схвалити|Приховати|Забанити|Вхід для модераторів|Тем ще немає|Черга порожня|Надіслано. Частина повідомлень перевіряється.|Скаргу надіслано|Готово|Завантаження…|на перевірці|приховано|Зачекайте 30 секунд|Вас заблоковано|Помилка|Пароль
+de|Deutsch|Teilweise anonym: Mitglieder sehen den Autor nicht, der Hoster kann aber deine IP-Adresse sehen.|Titel|Nachricht|Neues Thema|Antworten|Alle Themen|Warteschlange|Öffnen|Melden|Freigeben|Ausblenden|Sperren|Moderator-Login|Noch keine Themen|Warteschlange leer|Gesendet. Manche Beiträge werden geprüft.|Meldung gesendet|Fertig|Lädt…|in Prüfung|ausgeblendet|Warte 30 Sekunden|Du bist gesperrt|Fehler|Passwort
+fr|Français|Anonymat partiel : les membres ne voient pas l’auteur, mais l’hébergeur peut voir votre adresse IP.|Titre du sujet|Message|Nouveau sujet|Répondre|Tous les sujets|File de modération|Ouvrir|Signaler|Approuver|Masquer|Bannir|Connexion modérateur|Aucun sujet|File vide|Envoyé. Certains messages sont vérifiés.|Signalement envoyé|Terminé|Chargement…|en attente|masqué|Attendez 30 secondes|Vous êtes banni|Erreur|Mot de passe
+es|Español|Anonimato parcial: los miembros no ven al autor, pero el alojamiento puede ver tu IP.|Título del tema|Mensaje|Nuevo tema|Responder|Todos los temas|Cola de revisión|Abrir|Denunciar|Aprobar|Ocultar|Bloquear|Acceso de moderadores|Aún no hay temas|Cola vacía|Enviado. Algunos mensajes se revisan.|Denuncia enviada|Hecho|Cargando…|en revisión|oculto|Espera 30 segundos|Estás bloqueado|Error|Contraseña
+pt|Português|Anonimato parcial: os membros não veem o autor, mas a hospedagem pode ver o seu IP.|Título do tópico|Mensagem|Novo tópico|Responder|Todos os tópicos|Fila de revisão|Abrir|Denunciar|Aprovar|Ocultar|Banir|Entrada de moderadores|Ainda não há tópicos|Fila vazia|Enviado. Algumas mensagens são revistas.|Denúncia enviada|Concluído|Carregando…|em revisão|oculto|Aguarde 30 segundos|Você foi banido|Erro|Senha
+it|Italiano|Anonimato parziale: i membri non vedono l’autore, ma l’hosting può vedere il tuo IP.|Titolo|Messaggio|Nuova discussione|Rispondi|Tutte le discussioni|Coda di revisione|Apri|Segnala|Approva|Nascondi|Banna|Accesso moderatori|Ancora nessuna discussione|Coda vuota|Inviato. Alcuni messaggi vengono controllati.|Segnalazione inviata|Fatto|Caricamento…|in revisione|nascosto|Attendi 30 secondi|Sei bannato|Errore|Password
+nl|Nederlands|Gedeeltelijk anoniem: leden zien de auteur niet, maar de host kan je IP-adres zien.|Titel|Bericht|Nieuw onderwerp|Reageren|Alle onderwerpen|Wachtrij|Openen|Melden|Goedkeuren|Verbergen|Bannen|Moderator-login|Nog geen onderwerpen|Wachtrij leeg|Verzonden. Sommige berichten worden gecontroleerd.|Melding verzonden|Klaar|Laden…|in afwachting|verborgen|Wacht 30 seconden|Je bent verbannen|Fout|Wachtwoord
+pl|Polski|Częściowa anonimowość: użytkownicy nie widzą autora, ale hosting może widzieć Twój adres IP.|Tytuł tematu|Wiadomość|Nowy temat|Odpowiedz|Wszystkie tematy|Kolejka|Otwórz|Zgłoś|Zatwierdź|Ukryj|Zbanuj|Logowanie moderatora|Brak tematów|Kolejka pusta|Wysłano. Część wpisów jest sprawdzana.|Zgłoszenie wysłane|Gotowe|Ładowanie…|oczekuje|ukryte|Poczekaj 30 sekund|Masz bana|Błąd|Hasło
+tr|Türkçe|Kısmi anonimlik: üyeler yazarı göremez, ancak barındırma hizmeti IP adresinizi görebilir.|Konu başlığı|Mesaj|Yeni konu|Yanıtla|Tüm konular|İnceleme sırası|Aç|Şikayet et|Onayla|Gizle|Engelle|Moderatör girişi|Henüz konu yok|Sıra boş|Gönderildi. Bazı mesajlar incelenir.|Şikayet gönderildi|Tamam|Yükleniyor…|incelemede|gizli|30 saniye bekleyin|Engellendiniz|Hata|Şifre
+zh|中文|部分匿名：其他用户看不到作者，但托管服务商可能看到您的IP地址。|主题标题|内容|发表主题|回复|全部主题|审核队列|打开|举报|通过|隐藏|封禁|版主登录|暂无主题|队列为空|已发送。部分帖子需要审核。|举报已发送|完成|加载中…|审核中|已隐藏|请等待30秒|您已被封禁|错误|密码
+ja|日本語|部分的な匿名性：他の利用者に投稿者は見えませんが、ホスティング側はIPアドレスを確認できる場合があります。|件名|本文|スレッド作成|返信|スレッド一覧|承認待ち一覧|開く|通報|承認|非表示|BAN|管理者ログイン|スレッドはまだありません|承認待ちはありません|送信しました。一部の投稿は確認されます。|通報しました|完了|読み込み中…|承認待ち|非表示中|30秒お待ちください|利用禁止です|エラー|パスワード
+ko|한국어|부분 익명: 다른 이용자는 작성자를 볼 수 없지만 호스팅 업체는 IP 주소를 볼 수 있습니다.|제목|내용|새 글|답글|전체 글|검토 대기열|열기|신고|승인|숨기기|차단|관리자 로그인|아직 글이 없습니다|대기열이 비었습니다|전송됨. 일부 글은 검토됩니다.|신고 완료|완료|불러오는 중…|검토 중|숨김|30초 기다려 주세요|차단되었습니다|오류|비밀번호
+ar|العربية|إخفاء هوية جزئي: لا يرى الأعضاء الكاتب، لكن قد ترى الاستضافة عنوان IP.|عنوان الموضوع|الرسالة|موضوع جديد|رد|كل المواضيع|قائمة المراجعة|فتح|إبلاغ|موافقة|إخفاء|حظر|دخول المشرفين|لا مواضيع بعد|القائمة فارغة|تم الإرسال. بعض الرسائل تُراجع.|تم الإبلاغ|تم|جارٍ التحميل…|قيد المراجعة|مخفي|انتظر 30 ثانية|أنت محظور|خطأ|كلمة المرور`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
+let code = "en";
+try { code = localStorage.getItem("lang") || code; } catch {}
+if (!LANGS[code]) code = "en";
+const t = i => LANGS[code][i];
+const RULES = Object.fromEntries(`ru|Форум|Правила|Без систематических оскорблений. Угрозы запрещены всегда.|Без спама и незаконного контента.|Не публикуйте личные данные.|ЧАСТИЧНАЯ АНОНИМНОСТЬ
+en|Forum|Rules|No repeated, systematic insults. Threats are always banned.|No spam or illegal content.|Do not post personal data.|PARTIAL ANONYMITY
+uk|Форум|Правила|Без систематичних образ. Погрози заборонені завжди.|Без спаму та незаконного вмісту.|Не публікуйте особисті дані.|ЧАСТКОВА АНОНІМНІСТЬ
+de|Forum|Regeln|Keine systematischen Beleidigungen. Drohungen sind immer verboten.|Kein Spam, nichts Illegales.|Keine persönlichen Daten posten.|TEILWEISE ANONYM
+fr|Forum|Règles|Pas d’insultes systématiques. Les menaces sont toujours interdites.|Pas de spam ni de contenu illégal.|Ne publiez pas de données personnelles.|ANONYMAT PARTIEL
+es|Foro|Normas|Sin insultos sistemáticos. Las amenazas siempre están prohibidas.|Sin spam ni contenido ilegal.|No publiques datos personales.|ANONIMATO PARCIAL
+pt|Fórum|Regras|Sem insultos sistemáticos. Ameaças são sempre proibidas.|Sem spam ou conteúdo ilegal.|Não publique dados pessoais.|ANONIMATO PARCIAL
+it|Forum|Regole|Niente insulti sistematici. Le minacce sono sempre vietate.|Niente spam o contenuti illegali.|Non pubblicare dati personali.|ANONIMATO PARZIALE
+nl|Forum|Regels|Geen stelselmatige beledigingen. Dreigementen zijn altijd verboden.|Geen spam of illegale inhoud.|Plaats geen persoonsgegevens.|GEDEELTELIJK ANONIEM
+pl|Forum|Zasady|Bez uporczywego obrażania. Groźby są zawsze zabronione.|Bez spamu i nielegalnych treści.|Nie publikuj danych osobowych.|CZĘŚCIOWA ANONIMOWOŚĆ
+tr|Forum|Kurallar|Sistematik hakaret yok. Tehdit her zaman yasaktır.|Spam ve yasa dışı içerik yok.|Kişisel veri paylaşmayın.|KISMİ ANONİMLİK
+zh|论坛|规则|禁止持续性辱骂。任何威胁一律禁止。|禁止垃圾信息和违法内容。|请勿发布个人信息。|部分匿名
+ja|フォーラム|ルール|繰り返しの中傷は禁止です。脅迫は常に禁止です。|スパムや違法な内容は禁止です。|個人情報を投稿しないでください。|部分的な匿名性
+ko|포럼|규칙|반복적인 욕설 금지. 협박은 항상 금지됩니다.|스팸과 불법 콘텐츠 금지.|개인정보를 올리지 마세요.|부분 익명
+ar|المنتدى|القواعد|لا للإهانات المتكررة. التهديد ممنوع دائمًا.|لا للرسائل المزعجة أو المحتوى غير القانوني.|لا تنشر بيانات شخصية.|إخفاء هوية جزئي`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
+const EXTRA = Object.fromEntries(`ru:Поиск|Удалить|Фото|Ветка заполнена
+en:Search|Delete|Photo|Thread is full
+uk:Пошук|Видалити|Фото|Гілка заповнена
+de:Suche|Löschen|Foto|Thema ist voll
+fr:Recherche|Supprimer|Photo|Sujet complet
+es:Buscar|Eliminar|Foto|Tema lleno
+pt:Buscar|Excluir|Foto|Tópico cheio
+it:Cerca|Elimina|Foto|Discussione piena
+nl:Zoeken|Verwijderen|Foto|Onderwerp is vol
+pl:Szukaj|Usuń|Zdjęcie|Temat jest pełny
+tr:Ara|Sil|Fotoğraf|Konu dolu
+zh:搜索|删除|图片|本帖回复已满
+ja:検索|削除|写真|このスレッドは満員です
+ko:검색|삭제|사진|글타래가 가득 찼습니다
+ar:بحث|حذف|صورة|الموضوع ممتلئ`.split("\n").map(r => { const [c, v] = r.split(":"); return [c, v.split("|")]; }));
+const x = i => EXTRA[code][i];
+let found = "";
+async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+}
+function tab(rules) {
+  $("rules").hidden = !rules; $("board").hidden = rules;
+  $("tRules").className = rules ? "main" : ""; $("tForum").className = rules ? "" : "main";
+}
+function setLang() {
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  $("title").placeholder = t(2); $("body").placeholder = t(3);
+  $("send").textContent = t(thread ? 5 : 4); $("login").textContent = t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
+  const [forum, name, ...items] = RULES[code];
+  $("tForum").textContent = forum; $("tRules").textContent = name;
+  $("rules").querySelector("h2").textContent = name;
+  $("rules").querySelector("ol").replaceChildren(...items.map(x => el("li", x)));
+}
+let db, mod = false, thread = null, queue = false;
+const say = m => $("msg").textContent = m;
+const fail = e => say(e.message.includes("FULL") ? say(x(3)) : e.message.includes("30 секунд") ? t(22) : e.message.includes("заблокированы") ? t(23) : t(24) + ": " + e.message);
+const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text || ""; return e; };
+const btn = (text, fn) => { const b = el("button", text); b.type = "button"; b.onclick = fn; return b; };
+const done = (error, ok) => { if (error) fail(error); else say(ok); if (!error) load(); };
+const setStatus = async (id, status) => done((await db.from("posts").update({status}).eq("id", id)).error, t(18));
+
+async function load() {
+  let q = db.from("posts").select("id,thread_id,title,body,status,created_at,image,by_mod").limit(200);
+  if (queue) q = q.eq("status", "pending").order("id");
+  else if (found) q = q.or(`title.ilike.*${found}*,body.ilike.*${found}*`).order("id", {ascending: false});
+  else if (thread) q = q.or(`id.eq.${thread},thread_id.eq.${thread}`).order("id");
+  else q = q.is("thread_id", null).order("id", {ascending: false});
+  const {data, error} = await q;
+  if (error) return fail(error);
+  const ids = data.filter(p => !p.thread_id).map(p => p.id);
+  const counts = Object.fromEntries(((await db.rpc("reply_counts", {ids: thread ? [thread] : ids})).data || []).map(r => [r.id, r.n]));
+  const full = thread && counts[thread] >= 50;
+  $("nav").replaceChildren();
+  if (thread || queue || found) $("nav").append(btn(t(6), () => { thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
+  if (mod) $("nav").append(btn(t(7), () => { queue = true; thread = null; found = ""; load(); }));
+  $("form").hidden = queue || !!found || full;
+  $("find").hidden = queue || !!thread;
+  if (full) $("nav").append(el("b", " " + x(3)));
+  $("title").hidden = !!thread;
+  $("send").textContent = t(thread ? 5 : 4);
+  $("list").replaceChildren(...data.map(p => {
+    const a = el("article");
+    if (p.title) a.append(el("h2", p.title));
+    if (!p.thread_id) a.append(el("b", ` [${counts[p.id] || 0}/50]`));
+    a.append(el("small", p.by_mod ? "Moderator" : "Anonymous"), el("p", p.body));
+    if (p.image) db.storage.from("photos").createSignedUrl(p.image, 3600).then(({data}) => {
+      if (!data) return;
+      const i = el("img"); i.src = data.signedUrl; i.alt = x(2); i.style.cssText = "max-width:100%;display:block;margin:8px";
+      a.querySelector("p").after(i);
+    });
+    a.append(el("small", new Date(p.created_at).toLocaleString(code) +
+      (p.status === "pending" ? ", " + t(20) : p.status === "hidden" ? ", " + t(21) : "")), el("br"));
+    if (!thread && !queue) a.append(btn(t(8), () => { thread = p.thread_id || p.id; found = ""; load(); }));
+    a.append(btn(t(9), async () => {
+      const {error} = await db.from("reports").insert({post_id: p.id});
+      if (error) fail(error); else say(t(17));
+    }));
+    if (mod) a.append(btn(x(1), async () => {
+      if (!confirm(x(1) + "?")) return;
+      if (p.image) await db.storage.from("photos").remove([p.image]);
+      const {error} = await db.from("posts").delete().eq("id", p.id);
+      if (!error && p.id === thread) thread = null;
+      done(error, t(18));
+    }));
+    if (mod) a.append(btn(t(10), () => setStatus(p.id, "visible")),
+      btn(t(11), () => setStatus(p.id, "hidden")),
+      btn(t(12), async () => done((await db.rpc("ban_author", {p: p.id})).error, t(18))));
+    return a;
+  }));
+  if (!data.length) $("list").textContent = t(queue ? 15 : 14);
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("send").disabled = true;
+  let image = null;
+  const file = $("file").files[0];
+  if (file) {
+    try {
+      const name = crypto.randomUUID() + ".jpg";
+      const up = await db.storage.from("photos").upload(name, await shrink(file), {contentType: "image/jpeg"});
+      if (up.error) throw up.error;
+      image = name;
+    } catch (err) { $("send").disabled = false; return fail(err); }
+  }
+  const {error} = await db.from("posts").insert({image, thread_id: thread, title: thread ? null : $("title").value, body: $("body").value});
+  $("send").disabled = false;
+  if (!error) { $("form").reset(); try { localStorage.removeItem("draft"); } catch {} }
+  done(error, t(16));
+};
+$("login").onclick = async () => {
+  const email = prompt("Email"), password = email && prompt(t(25));
+  if (!password) return;
+  const {error} = await db.auth.signInWithPassword({email, password});
+  if (!error) mod = (await db.rpc("is_mod")).data;
+  done(error, mod ? t(18) : t(24));
+};
+$("lang").append(...Object.keys(LANGS).map(c => { const o = el("option", LANGS[c][0]); o.value = c; return o; }));
+$("lang").value = code;
+$("lang").onchange = () => { code = $("lang").value; try { localStorage.setItem("lang", code); } catch {} say(""); setLang(); if (db) load(); };
+setLang();
+try { const d = JSON.parse(localStorage.getItem("draft")); if (d) { $("title").value = d[0]; $("body").value = d[1]; } } catch {}
+$("form").oninput = () => { try { localStorage.setItem("draft", JSON.stringify([$("title").value, $("body").value])); } catch {} };
+$("find").onsubmit = e => { e.preventDefault(); found = $("q").value.replace(/[,()%*"\\]/g, " ").trim(); if (db) load(); };
+$("tForum").onclick = () => tab(false);
+$("tRules").onclick = () => tab(true);
+tab(false);
+$("list").textContent = t(19);
+(async () => {
+  try {
+    db = supabase.createClient(URL_, KEY);
+    if (!(await db.auth.getSession()).data.session) {
+      const {error} = await db.auth.signInAnonymously();
+      if (error) throw error;
+    }
+    mod = (await db.rpc("is_mod")).data;
+    load();
+  } catch (e) { $("list").textContent = ""; fail(e); }
+})();
+</script></body></html>
