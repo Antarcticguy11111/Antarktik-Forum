@@ -148,7 +148,7 @@ async function load() {
   const counts = Object.fromEntries(((await db.rpc("reply_counts", {ids: thread ? [thread] : ids})).data || []).map(r => [r.id, r.n]));
   if (n !== seq) return;
   const full = thread && counts[thread] >= 50;
-    $("nav").replaceChildren();
+   $("nav").replaceChildren();
   if (thread || queue || found) $("nav").append(btn(t(6), () => { writing = false; thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
   [["mPending", "pending"], ["mHidden", "hidden"], ["mAll", "all"]].forEach(([id, v]) => { $(id).className = queue && view === v && $("rules").hidden ? "main" : ""; });
   $("tForum").className = queue || writing || !$("rules").hidden ? "" : "main";
@@ -183,6 +183,7 @@ async function load() {
     }));
     if (mod && p.status !== "visible") a.append(btn(t(10), () => setStatus(p.id, "visible")));
     if (mod && p.status !== "hidden") a.append(btn(t(11), () => setStatus(p.id, "hidden")));
+    if (!queue && p.status === "visible" && !full && (counts[p.id] || 0) < 50) a.append(btn(t(5), () => { thread = p.thread_id || p.id; found = ""; $("q").value = ""; $("tNew").click(); setLang(); }));
     return a;
   }));
   if (!data.length) $("list").textContent = t(queue ? 15 : 14);
