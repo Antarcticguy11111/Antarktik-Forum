@@ -25,11 +25,12 @@ h1{font-size:clamp(24px,8vw,48px)}
 body{max-width:960px;padding:clamp(4px,2vw,16px);font-size:clamp(13px,1.1vw + 10px,15px)}
 img,select,input[type=file]{max-width:100%}
 @media(max-width:600px){input,textarea,select{font-size:16px}button{font-size:13px;padding:8px 12px}}
-#tForum,#tNew,#tRules{font-size:14px;font-weight:bold;padding:10px 14px;min-height:42px}
+#tForum,#tNew,#tRules,#mPending,#mHidden,#mAll{font-size:14px;font-weight:bold;padding:10px 14px;min-height:42px}
 </style></head><body>
 <header><h1>Antarktik Forum</h1></header>
 <p><select id="lang" aria-label="Language"></select></p>
 <p><button type="button" id="tForum"></button><button type="button" id="tNew"></button><button type="button" id="tRules"></button></p>
+<p><button type="button" id="mPending" hidden></button><button type="button" id="mHidden" hidden></button><button type="button" id="mAll" hidden></button></p>
 <section id="rules" hidden><article><h2></h2><ol></ol></article></section>
 <div id="board"><p id="msg" role="status"></p><form id="find"><input id="q" type="search"></form>
 <nav id="nav"></nav><main id="list">Загрузка…</main>
@@ -102,6 +103,9 @@ async function shrink(file) {
 }
 let writing = false;
 const OUT = Object.fromEntries("ru:Выйти|en:Log out|uk:Вийти|de:Abmelden|fr:Déconnexion|es:Cerrar sesión|pt:Sair|it:Esci|nl:Uitloggen|pl:Wyloguj|tr:Çıkış|zh:退出登录|ja:ログアウト|ko:로그아웃|ar:تسجيل الخروج".split("|").map(r => r.split(":")));
+const MOD = Object.fromEntries("ru:Модерация,Изменить,Сохранить,Все|en:Moderation,Edit,Save,All|uk:Модерація,Змінити,Зберегти,Усі|de:Moderation,Bearbeiten,Speichern,Alle|fr:Modération,Modifier,Enregistrer,Tout|es:Moderación,Editar,Guardar,Todo|pt:Moderação,Editar,Salvar,Tudo|it:Moderazione,Modifica,Salva,Tutti|nl:Moderatie,Bewerken,Opslaan,Alles|pl:Moderacja,Edytuj,Zapisz,Wszystko|tr:Moderasyon,Düzenle,Kaydet,Tümü|zh:管理,编辑,保存,全部|ja:管理,編集,保存,すべて|ko:관리,수정,저장,전체|ar:الإشراف,تعديل,حفظ,الكل".split("|").map(r => { const [c, v] = r.split(":"); return [c, v.split(",")]; }));
+const m = i => MOD[code][i];
+let view = "pending";
 function tab(rules) {
   writing = false; if (db) load();
   $("rules").hidden = !rules; $("board").hidden = rules;
@@ -111,7 +115,8 @@ function setLang() {
   document.documentElement.lang = code;
   document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
   $("title").placeholder = t(2); $("body").placeholder = t(3);
-  $("send").textContent = $("tNew").textContent = t(thread ? 5 : 4); $("login").textContent = mod ? OUT[code] : t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
+  $("send").textContent = $("tNew").textContent = t(thread ? 5 : 4); [["mPending", t(20)], ["mHidden", t(21)], ["mAll", m(3)]].forEach(([id, name]) => { $(id).textContent = name.charAt(0).toUpperCase() + name.slice(1); $(id).hidden = !mod; });
+  $("login").textContent = mod ? OUT[code] : t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
   const [forum, name, ...items] = RULES[code];
   $("tForum").textContent = forum; $("tRules").textContent = name;
   $("rules").querySelector("h2").textContent = name;
@@ -127,7 +132,7 @@ const setStatus = async (id, status) => done((await db.from("posts").update({sta
 
 async function load() {
   let q = db.from("posts").select("id,thread_id,title,body,status,created_at,image,by_mod").limit(200);
-  if (queue) q = q.eq("status", "pending").order("id");
+  if (queue) q = (view === "all" ? q : q.eq("status", view)).order("id", {ascending: false});
   else if (found) q = q.or(`title.ilike.*${found}*,body.ilike.*${found}*`).order("id", {ascending: false});
   else if (thread) q = q.or(`id.eq.${thread},thread_id.eq.${thread}`).order("id");
   else q = q.is("thread_id", null).order("id", {ascending: false});
@@ -138,10 +143,8 @@ async function load() {
   const full = thread && counts[thread] >= 50;
   $("nav").replaceChildren();
   if (thread || queue || found) $("nav").append(btn(t(6), () => { writing = false; thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
-  if (mod) $("nav").append(btn(t(7), () => { writing = false; queue = true; thread = null; found = ""; load(); }));
-  $("form").hidden = !writing || queue || !!found || full;
-  $("list").hidden = writing && !full;
-  $("tNew").textContent = t(thread ? 5 : 4); $("tNew").className = writing ? "main" : ""; $("tForum").className = writing || !$("rules").hidden ? "" : "main";
+  [["mPending", "pending"], ["mHidden", "hidden"], ["mAll", "all"]].forEach(([id, v]) => { $(id).className = queue && view === v && $("rules").hidden ? "main" : ""; });
+  $("tForum").className = queue || writing || !$("rules").hidden ? "" : "main";
   $("find").hidden = writing || queue || !!thread;
   if (full) $("nav").append(el("b", " " + x(3)));
   $("title").hidden = !!thread;
@@ -153,7 +156,7 @@ async function load() {
     a.append(el("small", p.by_mod ? "Moderator" : "Anonymous"), el("p", p.body));
     if (p.image) db.storage.from("photos").createSignedUrl(p.image, 3600).then(({data}) => {
       if (!data) return;
-      const i = el("img"); i.src = data.signedUrl; i.alt = x(2); i.style.cssText = "max-width:100%;display:block;margin:8px";
+      const i = el("img"); i.src = data.signedUrl; i.alt = x(2); i.style.cssText = "max-width:min(220px,80%);max-height:220px;display:block;margin:8px";
       a.querySelector("p").after(i);
     });
     a.append(el("small", new Date(p.created_at).toLocaleString(code) +
@@ -217,21 +220,4 @@ setLang();
 try { const d = JSON.parse(localStorage.getItem("draft")); if (d) { $("title").value = d[0]; $("body").value = d[1]; } } catch {}
 $("form").oninput = () => { try { localStorage.setItem("draft", JSON.stringify([$("title").value, $("body").value])); } catch {} };
 $("find").onsubmit = e => { e.preventDefault(); found = $("q").value.replace(/[,()%*"\\]/g, " ").trim(); if (db) load(); };
-$("tNew").onclick = () => { tab(false); writing = true; queue = false; found = ""; $("form").hidden = false; $("list").hidden = $("find").hidden = true; $("title").hidden = !!thread; load(); };
-$("tForum").onclick = () => { thread = null; queue = false; found = ""; $("q").value = ""; setLang(); tab(false); };
-$("tRules").onclick = () => tab(true);
-tab(false);
-$("list").textContent = t(19);
-(async () => {
-  try {
-    db = supabase.createClient(URL_, KEY);
-    if (!(await db.auth.getSession()).data.session) {
-      const {error} = await db.auth.signInAnonymously();
-      if (error) throw error;
-    }
-    mod = (await db.rpc("is_mod")).data;
-    setLang();
-    load();
-  } catch (e) { $("list").textContent = ""; fail(e); }
-})();
-</script></body></html>
+$("tNew").onclick = () => { tab(false); writing = true; queue = false
