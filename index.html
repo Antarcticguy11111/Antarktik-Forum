@@ -25,14 +25,15 @@ h1{font-size:clamp(24px,8vw,48px)}
 body{max-width:960px;padding:clamp(4px,2vw,16px);font-size:clamp(13px,1.1vw + 10px,15px)}
 img,select,input[type=file]{max-width:100%}
 @media(max-width:600px){input,textarea,select{font-size:16px}button{font-size:13px;padding:8px 12px}}
+#tForum,#tNew,#tRules{font-size:14px;font-weight:bold;padding:10px 14px;min-height:42px}
 </style></head><body>
 <header><h1>Antarktik Forum</h1></header>
 <p><select id="lang" aria-label="Language"></select></p>
-<p><button type="button" id="tForum"></button><button type="button" id="tRules"></button></p>
+<p><button type="button" id="tForum"></button><button type="button" id="tNew"></button><button type="button" id="tRules"></button></p>
 <section id="rules" hidden><article><h2></h2><ol></ol></article></section>
 <div id="board"><p id="msg" role="status"></p><form id="find"><input id="q" type="search"></form>
 <nav id="nav"></nav><main id="list">Загрузка…</main>
-<form id="form"><input id="title" maxlength="120" placeholder="Заголовок темы">
+<form id="form" hidden><input id="title" maxlength="120" placeholder="Заголовок темы">
 <textarea id="body" rows="4" maxlength="4000" required placeholder="Сообщение"></textarea>
 <label><span id="flabel"></span> <input id="file" type="file" accept="image/*"></label>
 <button class="main" id="send">Создать тему</button></form>
@@ -40,7 +41,8 @@ img,select,input[type=file]{max-width:100%}
 <p><button id="login">Вход для модераторов</button></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const URL_ = "https://qbxgrntujnlbkvylijvj.supabase.co", KEY = "sb_publishable_ZmYmQ79hZU-n3vNQD9bkPg_7rbrNIyi";
+// ВСТАВЬТЕ СВОИ ДАННЫЕ (Project Settings → API). Только anon key, НЕ service_role!
+const URL_ = "https://qbxgrntujnlbkvylijvj.supabase.co", KEY = "ВАШ_ANON_KEY";
 const $ = id => document.getElementById(id);
 const LANGS = Object.fromEntries(`ru|Русский|Частичная анонимность: участники не видят автора, но хостинг может видеть IP-адрес.|Заголовок темы|Сообщение|Создать тему|Ответить|Все темы|Очередь проверки|Открыть|Пожаловаться|Одобрить|Скрыть|Забанить|Вход для модераторов|Тем пока нет|Очередь пуста|Отправлено. Часть сообщений проверяется.|Жалоба отправлена|Готово|Загрузка…|на проверке|скрыто|Подождите 30 секунд|Вы заблокированы|Ошибка|Пароль
 en|English|Partial anonymity: members can't see the author, but the hosting may see your IP address.|Topic title|Message|New topic|Reply|All topics|Review queue|Open|Report|Approve|Hide|Ban|Moderator login|No topics yet|Queue is empty|Sent. Some posts are reviewed first.|Report sent|Done|Loading…|pending|hidden|Wait 30 seconds|You are banned|Error|Password
@@ -61,21 +63,21 @@ let code = "en";
 try { code = localStorage.getItem("lang") || code; } catch {}
 if (!LANGS[code]) code = "en";
 const t = i => LANGS[code][i];
-const RULES = Object.fromEntries(`ru|Форум|Правила|Без систематических оскорблений. Угрозы запрещены всегда.|Без спама и незаконного контента.|Не публикуйте личные данные.|ЧАСТИЧНАЯ АНОНИМНОСТЬ
-en|Forum|Rules|No repeated, systematic insults. Threats are always banned.|No spam or illegal content.|Do not post personal data.|PARTIAL ANONYMITY
-uk|Форум|Правила|Без систематичних образ. Погрози заборонені завжди.|Без спаму та незаконного вмісту.|Не публікуйте особисті дані.|ЧАСТКОВА АНОНІМНІСТЬ
-de|Forum|Regeln|Keine systematischen Beleidigungen. Drohungen sind immer verboten.|Kein Spam, nichts Illegales.|Keine persönlichen Daten posten.|TEILWEISE ANONYM
-fr|Forum|Règles|Pas d’insultes systématiques. Les menaces sont toujours interdites.|Pas de spam ni de contenu illégal.|Ne publiez pas de données personnelles.|ANONYMAT PARTIEL
-es|Foro|Normas|Sin insultos sistemáticos. Las amenazas siempre están prohibidas.|Sin spam ni contenido ilegal.|No publiques datos personales.|ANONIMATO PARCIAL
-pt|Fórum|Regras|Sem insultos sistemáticos. Ameaças são sempre proibidas.|Sem spam ou conteúdo ilegal.|Não publique dados pessoais.|ANONIMATO PARCIAL
-it|Forum|Regole|Niente insulti sistematici. Le minacce sono sempre vietate.|Niente spam o contenuti illegali.|Non pubblicare dati personali.|ANONIMATO PARZIALE
-nl|Forum|Regels|Geen stelselmatige beledigingen. Dreigementen zijn altijd verboden.|Geen spam of illegale inhoud.|Plaats geen persoonsgegevens.|GEDEELTELIJK ANONIEM
-pl|Forum|Zasady|Bez uporczywego obrażania. Groźby są zawsze zabronione.|Bez spamu i nielegalnych treści.|Nie publikuj danych osobowych.|CZĘŚCIOWA ANONIMOWOŚĆ
-tr|Forum|Kurallar|Sistematik hakaret yok. Tehdit her zaman yasaktır.|Spam ve yasa dışı içerik yok.|Kişisel veri paylaşmayın.|KISMİ ANONİMLİK
-zh|论坛|规则|禁止持续性辱骂。任何威胁一律禁止。|禁止垃圾信息和违法内容。|请勿发布个人信息。|部分匿名
-ja|フォーラム|ルール|繰り返しの中傷は禁止です。脅迫は常に禁止です。|スパムや違法な内容は禁止です。|個人情報を投稿しないでください。|部分的な匿名性
-ko|포럼|규칙|반복적인 욕설 금지. 협박은 항상 금지됩니다.|스팸과 불법 콘텐츠 금지.|개인정보를 올리지 마세요.|부분 익명
-ar|المنتدى|القواعد|لا للإهانات المتكررة. التهديد ممنوع دائمًا.|لا للرسائل المزعجة أو المحتوى غير القانوني.|لا تنشر بيانات شخصية.|إخفاء هوية جزئي`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
+const RULES = Object.fromEntries(`ru|Темы|Правила|Без систематических оскорблений. Угрозы запрещены всегда.|Без спама и незаконного контента.|Не публикуйте личные данные.|ЧАСТИЧНАЯ АНОНИМНОСТЬ
+en|Topics|Rules|No repeated, systematic insults. Threats are always banned.|No spam or illegal content.|Do not post personal data.|PARTIAL ANONYMITY
+uk|Теми|Правила|Без систематичних образ. Погрози заборонені завжди.|Без спаму та незаконного вмісту.|Не публікуйте особисті дані.|ЧАСТКОВА АНОНІМНІСТЬ
+de|Themen|Regeln|Keine systematischen Beleidigungen. Drohungen sind immer verboten.|Kein Spam, nichts Illegales.|Keine persönlichen Daten posten.|TEILWEISE ANONYM
+fr|Sujets|Règles|Pas d’insultes systématiques. Les menaces sont toujours interdites.|Pas de spam ni de contenu illégal.|Ne publiez pas de données personnelles.|ANONYMAT PARTIEL
+es|Temas|Normas|Sin insultos sistemáticos. Las amenazas siempre están prohibidas.|Sin spam ni contenido ilegal.|No publiques datos personales.|ANONIMATO PARCIAL
+pt|Tópicos|Regras|Sem insultos sistemáticos. Ameaças são sempre proibidas.|Sem spam ou conteúdo ilegal.|Não publique dados pessoais.|ANONIMATO PARCIAL
+it|Discussioni|Regole|Niente insulti sistematici. Le minacce sono sempre vietate.|Niente spam o contenuti illegali.|Non pubblicare dati personali.|ANONIMATO PARZIALE
+nl|Onderwerpen|Regels|Geen stelselmatige beledigingen. Dreigementen zijn altijd verboden.|Geen spam of illegale inhoud.|Plaats geen persoonsgegevens.|GEDEELTELIJK ANONIEM
+pl|Tematy|Zasady|Bez uporczywego obrażania. Groźby są zawsze zabronione.|Bez spamu i nielegalnych treści.|Nie publikuj danych osobowych.|CZĘŚCIOWA ANONIMOWOŚĆ
+tr|Konular|Kurallar|Sistematik hakaret yok. Tehdit her zaman yasaktır.|Spam ve yasa dışı içerik yok.|Kişisel veri paylaşmayın.|KISMİ ANONİMLİK
+zh|主题|规则|禁止持续性辱骂。任何威胁一律禁止。|禁止垃圾信息和违法内容。|请勿发布个人信息。|部分匿名
+ja|スレッド|ルール|繰り返しの中傷は禁止です。脅迫は常に禁止です。|スパムや違法な内容は禁止です。|個人情報を投稿しないでください。|部分的な匿名性
+ko|주제|규칙|반복적인 욕설 금지. 협박은 항상 금지됩니다.|스팸과 불법 콘텐츠 금지.|개인정보를 올리지 마세요.|부분 익명
+ar|المواضيع|القواعد|لا للإهانات المتكررة. التهديد ممنوع دائمًا.|لا للرسائل المزعجة أو المحتوى غير القانوني.|لا تنشر بيانات شخصية.|إخفاء هوية جزئي`.split("\n").map(r => { const [c, ...v] = r.split("|"); return [c, v]; }));
 const EXTRA = Object.fromEntries(`ru:Поиск|Удалить|Фото|Ветка заполнена
 en:Search|Delete|Photo|Thread is full
 uk:Пошук|Видалити|Фото|Гілка заповнена
@@ -99,7 +101,10 @@ async function shrink(file) {
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
 }
+let writing = false;
+const OUT = Object.fromEntries("ru:Выйти|en:Log out|uk:Вийти|de:Abmelden|fr:Déconnexion|es:Cerrar sesión|pt:Sair|it:Esci|nl:Uitloggen|pl:Wyloguj|tr:Çıkış|zh:退出登录|ja:ログアウト|ko:로그아웃|ar:تسجيل الخروج".split("|").map(r => r.split(":")));
 function tab(rules) {
+  writing = false; if (db) load();
   $("rules").hidden = !rules; $("board").hidden = rules;
   $("tRules").className = rules ? "main" : ""; $("tForum").className = rules ? "" : "main";
 }
@@ -107,7 +112,7 @@ function setLang() {
   document.documentElement.lang = code;
   document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
   $("title").placeholder = t(2); $("body").placeholder = t(3);
-  $("send").textContent = t(thread ? 5 : 4); $("login").textContent = t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
+  $("send").textContent = $("tNew").textContent = t(thread ? 5 : 4); $("login").textContent = mod ? OUT[code] : t(13); $("q").placeholder = x(0); $("flabel").textContent = x(2);
   const [forum, name, ...items] = RULES[code];
   $("tForum").textContent = forum; $("tRules").textContent = name;
   $("rules").querySelector("h2").textContent = name;
@@ -133,10 +138,12 @@ async function load() {
   const counts = Object.fromEntries(((await db.rpc("reply_counts", {ids: thread ? [thread] : ids})).data || []).map(r => [r.id, r.n]));
   const full = thread && counts[thread] >= 50;
   $("nav").replaceChildren();
-  if (thread || queue || found) $("nav").append(btn(t(6), () => { thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
-  if (mod) $("nav").append(btn(t(7), () => { queue = true; thread = null; found = ""; load(); }));
-  $("form").hidden = queue || !!found || full;
-  $("find").hidden = queue || !!thread;
+  if (thread || queue || found) $("nav").append(btn(t(6), () => { writing = false; thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
+  if (mod) $("nav").append(btn(t(7), () => { writing = false; queue = true; thread = null; found = ""; load(); }));
+  $("form").hidden = !writing || queue || !!found || full;
+  $("list").hidden = writing && !full;
+  $("tNew").textContent = t(thread ? 5 : 4); $("tNew").className = writing ? "main" : ""; $("tForum").className = writing || !$("rules").hidden ? "" : "main";
+  $("find").hidden = writing || queue || !!thread;
   if (full) $("nav").append(el("b", " " + x(3)));
   $("title").hidden = !!thread;
   $("send").textContent = t(thread ? 5 : 4);
@@ -152,7 +159,7 @@ async function load() {
     });
     a.append(el("small", new Date(p.created_at).toLocaleString(code) +
       (p.status === "pending" ? ", " + t(20) : p.status === "hidden" ? ", " + t(21) : "")), el("br"));
-    if (!thread && !queue) a.append(btn(t(8), () => { thread = p.thread_id || p.id; found = ""; load(); }));
+    if (!thread && !queue) a.append(btn(t(8), () => { writing = false; thread = p.thread_id || p.id; found = ""; load(); }));
     a.append(btn(t(9), async () => {
       const {error} = await db.from("reports").insert({post_id: p.id});
       if (error) fail(error); else say(t(17));
@@ -187,15 +194,22 @@ $("form").onsubmit = async e => {
   }
   const {error} = await db.from("posts").insert({image, thread_id: thread, title: thread ? null : $("title").value, body: $("body").value});
   $("send").disabled = false;
-  if (!error) { $("form").reset(); try { localStorage.removeItem("draft"); } catch {} }
+  if (!error) { writing = false; $("form").reset(); try { localStorage.removeItem("draft"); } catch {} }
   done(error, t(16));
 };
 $("login").onclick = async () => {
+  if (mod) {
+    const {error} = await db.auth.signOut({scope: "local"});
+    if (error) return fail(error);
+    mod = false; queue = false; writing = false; setLang();
+    const again = await db.auth.signInAnonymously();
+    return done(again.error, t(18));
+  }
   const email = prompt("Email"), password = email && prompt(t(25));
   if (!password) return;
   const {error} = await db.auth.signInWithPassword({email, password});
   if (!error) mod = (await db.rpc("is_mod")).data;
-  done(error, mod ? t(18) : t(24));
+  setLang(); done(error, mod ? t(18) : t(24));
 };
 $("lang").append(...Object.keys(LANGS).map(c => { const o = el("option", LANGS[c][0]); o.value = c; return o; }));
 $("lang").value = code;
@@ -204,6 +218,7 @@ setLang();
 try { const d = JSON.parse(localStorage.getItem("draft")); if (d) { $("title").value = d[0]; $("body").value = d[1]; } } catch {}
 $("form").oninput = () => { try { localStorage.setItem("draft", JSON.stringify([$("title").value, $("body").value])); } catch {} };
 $("find").onsubmit = e => { e.preventDefault(); found = $("q").value.replace(/[,()%*"\\]/g, " ").trim(); if (db) load(); };
+$("tNew").onclick = () => { tab(false); writing = true; queue = false; found = ""; $("form").hidden = false; $("list").hidden = $("find").hidden = true; $("title").hidden = !!thread; load(); };
 $("tForum").onclick = () => tab(false);
 $("tRules").onclick = () => tab(true);
 tab(false);
@@ -216,7 +231,9 @@ $("list").textContent = t(19);
       if (error) throw error;
     }
     mod = (await db.rpc("is_mod")).data;
+    setLang();
     load();
   } catch (e) { $("list").textContent = ""; fail(e); }
 })();
 </script></body></html>
+></body></html>
