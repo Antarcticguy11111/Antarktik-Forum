@@ -220,4 +220,22 @@ setLang();
 try { const d = JSON.parse(localStorage.getItem("draft")); if (d) { $("title").value = d[0]; $("body").value = d[1]; } } catch {}
 $("form").oninput = () => { try { localStorage.setItem("draft", JSON.stringify([$("title").value, $("body").value])); } catch {} };
 $("find").onsubmit = e => { e.preventDefault(); found = $("q").value.replace(/[,()%*"\\]/g, " ").trim(); if (db) load(); };
-$("tNew").onclick = () => { tab(false); writing = true; queue = false
+$("tNew").onclick = () => { tab(false); writing = true; queue = false; found = ""; $("form").hidden = false; $("list").hidden = $("find").hidden = true; $("title").hidden = !!thread; load(); };
+[["mPending", "pending"], ["mHidden", "hidden"], ["mAll", "all"]].forEach(([id, v]) => { $(id).onclick = () => { tab(false); thread = null; found = ""; queue = true; view = v; load(); }; });
+$("tForum").onclick = () => { thread = null; queue = false; found = ""; $("q").value = ""; setLang(); tab(false); };
+$("tRules").onclick = () => tab(true);
+tab(false);
+$("list").textContent = t(19);
+(async () => {
+  try {
+    db = supabase.createClient(URL_, KEY);
+    if (!(await db.auth.getSession()).data.session) {
+      const {error} = await db.auth.signInAnonymously();
+      if (error) throw error;
+    }
+    mod = (await db.rpc("is_mod")).data;
+    setLang();
+    load();
+  } catch (e) { $("list").textContent = ""; fail(e); }
+})();
+</script></body></html>
