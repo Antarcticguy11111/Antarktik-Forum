@@ -108,6 +108,7 @@ const OUT = Object.fromEntries("ru:Выйти|en:Log out|uk:Вийти|de:Abmeld
 const MOD = Object.fromEntries("ru:Модерация,Изменить,Сохранить,Все|en:Moderation,Edit,Save,All|uk:Модерація,Змінити,Зберегти,Усі|de:Moderation,Bearbeiten,Speichern,Alle|fr:Modération,Modifier,Enregistrer,Tout|es:Moderación,Editar,Guardar,Todo|pt:Moderação,Editar,Salvar,Tudo|it:Moderazione,Modifica,Salva,Tutti|nl:Moderatie,Bewerken,Opslaan,Alles|pl:Moderacja,Edytuj,Zapisz,Wszystko|tr:Moderasyon,Düzenle,Kaydet,Tümü|zh:管理,编辑,保存,全部|ja:管理,編集,保存,すべて|ko:관리,수정,저장,전체|ar:الإشراف,تعديل,حفظ,الكل".split("|").map(r => { const [c, v] = r.split(":"); return [c, v.split(",")]; }));
 const m = i => MOD[code][i];
 let view = "pending";
+const SENT = Object.fromEntries("ru:Тема отправлена на проверку и появится после одобрения.|en:Topic sent for review. It will appear after approval.|uk:Тему надіслано на перевірку, вона з’явиться після схвалення.|de:Thema zur Prüfung gesendet. Es erscheint nach Freigabe.|fr:Sujet envoyé. Il apparaîtra après validation.|es:Tema enviado a revisión. Aparecerá tras aprobarse.|pt:Tópico enviado para revisão. Aparecerá após aprovação.|it:Discussione inviata. Apparirà dopo l’approvazione.|nl:Onderwerp verzonden. Het verschijnt na goedkeuring.|pl:Temat wysłany do sprawdzenia. Pojawi się po zatwierdzeniu.|tr:Konu incelemeye gönderildi. Onaydan sonra görünecek.|zh:主题已提交审核，通过后显示。|ja:スレッドを送信しました。承認後に表示されます。|ko:주제가 검토를 위해 전송되었습니다. 승인 후 표시됩니다.|ar:أُرسل الموضوع للمراجعة وسيظهر بعد الموافقة.".split("|").map(r => r.split(":")));
 function tab(rules) {
   writing = false; $("form").hidden = true; $("list").hidden = $("find").hidden = false; if (db) load();
   $("rules").hidden = !rules; $("board").hidden = rules;
@@ -139,6 +140,8 @@ async function load() {
   const n = ++seq;
   let q = db.from("posts").select("id,thread_id,title,body,status,created_at,image,by_mod").limit(200);
   if (queue) q = (view === "all" ? q : q.eq("status", view)).order("id", {ascending: false});
+  else q = q.eq("status", "visible");
+  if (queue) {}
   else if (found) q = q.or(`title.ilike.*${found}*,body.ilike.*${found}*`).order("id", {ascending: false});
   else if (thread) q = q.or(`id.eq.${thread},thread_id.eq.${thread}`).order("id");
   else q = q.is("thread_id", null).order("id", {ascending: false});
@@ -206,7 +209,7 @@ $("form").onsubmit = async e => {
   const {error} = await db.from("posts").insert({image, thread_id: thread, title: thread ? null : $("title").value, body: $("body").value});
   $("send").disabled = false;
   if (!error) { writing = false; $("form").reset(); try { localStorage.removeItem("draft"); } catch {} }
-  done(error, t(16));
+  done(error, mod ? t(18) : thread ? t(16) : SENT[code]);
 };
 $("login").onclick = async () => {
   if (mod) {
