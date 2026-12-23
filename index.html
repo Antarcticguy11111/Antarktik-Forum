@@ -27,6 +27,7 @@ img,select,input[type=file]{max-width:100%}
 @media(max-width:600px){input,textarea,select{font-size:16px}button{font-size:13px;padding:8px 12px}}
 #tForum,#tNew,#tRules,#mPending,#mHidden,#mAll{font-size:14px;font-weight:bold;padding:10px 14px;min-height:42px}
 *{-webkit-tap-highlight-color:transparent}button,select,h1,h2{-webkit-user-select:none;user-select:none}button:focus:not(:focus-visible){outline:none}
+header{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}header h1{width:100%;margin:0;padding:0;line-height:1.2;font-style:normal;text-align:center;text-shadow:0 2px 0 #000}
 </style></head><body>
 <header><h1>Antarktik Forum</h1></header>
 <p><select id="lang" aria-label="Language"></select></p>
@@ -148,7 +149,7 @@ async function load() {
   const counts = Object.fromEntries(((await db.rpc("reply_counts", {ids: thread ? [thread] : ids})).data || []).map(r => [r.id, r.n]));
   if (n !== seq) return;
   const full = thread && counts[thread] >= 50;
-   $("nav").replaceChildren();
+  $("nav").replaceChildren();
   if (thread || queue || found) $("nav").append(btn(t(6), () => { writing = false; thread = null; queue = false; found = ""; $("q").value = ""; load(); }));
   [["mPending", "pending"], ["mHidden", "hidden"], ["mAll", "all"]].forEach(([id, v]) => { $(id).className = queue && view === v && $("rules").hidden ? "main" : ""; });
   $("tForum").className = queue || writing || !$("rules").hidden ? "" : "main";
